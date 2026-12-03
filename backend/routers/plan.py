@@ -3,17 +3,13 @@ Upskilling Planner Router
 POST /plan/generate — Generate personalised learning path from resume gaps
 GET  /plan/current  — Retrieve active learning plan
 """
-import json
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from openai import AsyncOpenAI
 
 from auth_utils import get_current_user
 from database import get_supabase
-from config import settings
 
 router = APIRouter()
-ai = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
 
 PLANNER_PROMPT = """You are an expert learning path designer.
 Given a list of skill gaps and target role, generate a personalised 8-week upskilling plan.

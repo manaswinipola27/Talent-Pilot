@@ -2,16 +2,12 @@
 Jobs Router
 GET /jobs/search — Search job listings relevant to user's skills and target role
 """
-import json
 from fastapi import APIRouter, Depends, Query
-from openai import AsyncOpenAI
 
 from auth_utils import get_current_user
 from database import get_supabase
-from config import settings
 
 router = APIRouter()
-ai = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
 
 JOB_PROMPT = """You are a job market analyst. Given the user's skills and target role,
 generate 6 realistic and current job recommendations.

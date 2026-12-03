@@ -7,17 +7,11 @@ GET  /resume/report — Retrieve last parsed resume report for logged-in user
 """
 import io
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
-from openai import AsyncOpenAI
-
-from PyPDF2 import PdfReader
-from docx import Document
 
 from auth_utils import get_current_user
 from database import get_supabase
-from config import settings
 
 router = APIRouter()
-ai = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
 
 ALLOWED_TYPES = {
     "application/pdf",
@@ -34,11 +28,15 @@ Respond in strict JSON with keys: skills, gaps, summary, readiness_score."""
 
 
 def _extract_text_from_pdf(data: bytes) -> str:
+    from PyPDF2 import PdfReader
+
     reader = PdfReader(io.BytesIO(data))
     return "\n".join(page.extract_text() or "" for page in reader.pages).strip()
 
 
 def _extract_text_from_docx(data: bytes) -> str:
+    from docx import Document
+
     doc = Document(io.BytesIO(data))
     return "\n".join(p.text for p in doc.paragraphs if p.text.strip())
 

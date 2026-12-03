@@ -4,17 +4,13 @@ POST /interview/start    — Generate AI interview questions for a role
 POST /interview/evaluate — Submit answer and receive GPT-4 feedback
 GET  /interview/history  — Retrieve past interview sessions
 """
-import json
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from openai import AsyncOpenAI
 
 from auth_utils import get_current_user
 from database import get_supabase
-from config import settings
 
 router = APIRouter()
-ai = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
 
 QUESTION_PROMPT = """You are an experienced technical interviewer.
 Generate {count} interview questions for the role of {role} at {level} difficulty.

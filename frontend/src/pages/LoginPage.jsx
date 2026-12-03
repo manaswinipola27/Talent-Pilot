@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { login as apiLogin } from '../api/client'
+import { login as apiLogin, extractApiError } from '../api/client'
 import toast from 'react-hot-toast'
 import { Zap, Mail, Lock, ArrowRight } from 'lucide-react'
 
@@ -15,12 +15,15 @@ export default function LoginPage() {
         e.preventDefault()
         setLoading(true)
         try {
-            const { data } = await apiLogin(form)
+            const { data } = await apiLogin({
+                email: form.email.trim().toLowerCase(),
+                password: form.password,
+            })
             login(data.access_token, data.user)
             toast.success(`Welcome back, ${data.user.name}!`)
             navigate('/dashboard')
         } catch (err) {
-            toast.error(err.response?.data?.detail || 'Login failed. Check your credentials.')
+            toast.error(extractApiError(err, 'Login failed. Check your credentials.'))
         } finally {
             setLoading(false)
         }

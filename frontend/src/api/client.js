@@ -16,6 +16,21 @@ api.interceptors.request.use((config) => {
 export const register = (data) => api.post('/auth/register', data)
 export const login = (data) => api.post('/auth/login', data)
 
+export function extractApiError(err, fallback = 'Request failed.') {
+    const detail = err?.response?.data?.detail
+    if (typeof detail === 'string' && detail.trim()) return detail
+    if (Array.isArray(detail) && detail.length > 0) {
+        return detail.map((item) => item?.msg || JSON.stringify(item)).join(', ')
+    }
+    if (!err?.response) {
+        return 'Cannot reach the server. Please verify the backend is running.'
+    }
+    if (err.response.status >= 500 && !detail) {
+        return `Backend server unavailable (HTTP ${err.response.status}). Make sure the backend is running on port 8000.`
+    }
+    return fallback
+}
+
 // Resume
 export const uploadResume = (formData) =>
     api.post('/resume/parse', formData, { headers: { 'Content-Type': 'multipart/form-data' } })

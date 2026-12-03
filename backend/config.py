@@ -1,7 +1,11 @@
 """
 Shared configuration loaded from .env
 """
-from pydantic_settings import BaseSettings
+from pathlib import Path
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parent
+
 
 class Settings(BaseSettings):
     APP_ENV: str = "development"
@@ -29,8 +33,10 @@ class Settings(BaseSettings):
     NEWS_API_KEY: str = ""
     EXCHANGE_API_KEY: str = ""
 
-    class Config:
-        env_file = ".env"
-        extra = "ignore"
+    model_config = SettingsConfigDict(
+        env_file=str(BACKEND_DIR / ".env"),
+        extra="ignore",
+    )
+
 
 settings = Settings()

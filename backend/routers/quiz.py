@@ -6,17 +6,13 @@ POST /quiz/generate  — Generate domain-specific quiz from skill gap
 POST /quiz/submit    — Submit answers and receive scores
 GET  /quiz/history   — Get quiz history for current user
 """
-import json
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from openai import AsyncOpenAI
 
 from auth_utils import get_current_user
 from database import get_supabase
-from config import settings
 
 router = APIRouter()
-ai = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
 
 QUIZ_PROMPT = """Generate a {count}-question multiple-choice quiz on the topic: {topic}.
 Each question must have exactly 4 options (A, B, C, D) and one correct answer.

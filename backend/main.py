@@ -3,6 +3,14 @@ Talent Pilot — Intelligent Career Agent
 FastAPI Backend Entry Point
 """
 
+from pathlib import Path
+import sys
+
+# Ensure backend directory is importable regardless of working directory (e.g. repo root / Vercel)
+_BACKEND_DIR = str(Path(__file__).resolve().parent)
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
@@ -27,8 +35,25 @@ app = FastAPI(
 )
 
 # ─────────────────────────────────────────────
-# CORS Middleware
+# CORS & API Prefix Normalization Middleware
 # ─────────────────────────────────────────────
+class StripApiPrefixMiddleware:
+    """Allow requests prefixed with /api (e.g. Vercel rewrites) to match FastAPI routes."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] in ("http", "websocket"):
+            path = scope.get("path", "")
+            if path == "/api":
+                scope = {**scope, "path": "/", "raw_path": b"/"}
+            elif path.startswith("/api/"):
+                stripped = path[4:]
+                scope = {**scope, "path": stripped, "raw_path": stripped.encode("ascii", errors="ignore")}
+        await self.app(scope, receive, send)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -36,6 +61,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(StripApiPrefixMiddleware)
 
 # ─────────────────────────────────────────────
 # Router Registration
@@ -65,17 +91,21 @@ async def health_check():
 # ─────────────────────────────────────────────
 from fastapi.responses import JSONResponse
 import httpx
-import openai
 
-@app.exception_handler(openai.APIError)
+
+@app.exception_handler(Exception)
 async def openai_exception_handler(request, exc):
-    err_str = str(exc).lower()
-    if "insufficient_quota" in err_str or "429" in err_str:
-        return JSONResponse(
-            status_code=402,
-            content={"detail": "OpenAI API Quota Exceeded (429). Please top-up your OpenAI credits or update the API Key in the .env file to use AI features."}
-        )
-    return JSONResponse(status_code=400, content={"detail": f"OpenAI API Error: {str(exc)}"})
+    openai_mod = sys.modules.get("openai")
+    if openai_mod and isinstance(exc, openai_mod.APIError):
+        err_str = str(exc).lower()
+        if "insufficient_quota" in err_str or "429" in err_str:
+            return JSONResponse(
+                status_code=402,
+                content={"detail": "OpenAI API Quota Exceeded (429). Please top-up your OpenAI credits or update the API Key in the .env file to use AI features."},
+            )
+        return JSONResponse(status_code=400, content={"detail": f"OpenAI API Error: {str(exc)}"})
+    raise exc
+
 
 @app.exception_handler(httpx.HTTPStatusError)
 async def httpx_exception_handler(request, exc):

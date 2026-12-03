@@ -10,8 +10,13 @@ export function AuthProvider({ children }) {
         const saved = localStorage.getItem('vm_token')
         const savedUser = localStorage.getItem('vm_user')
         if (saved && savedUser) {
-            setToken(saved)
-            setUser(JSON.parse(savedUser))
+            try {
+                setUser(JSON.parse(savedUser))
+                setToken(saved)
+            } catch {
+                localStorage.removeItem('vm_token')
+                localStorage.removeItem('vm_user')
+            }
         }
     }, [])
 
